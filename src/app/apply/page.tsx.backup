@@ -1,0 +1,549 @@
+"use client";
+
+import { useTransition, useState } from "react";
+import { submitApplication } from "../../actions/onboarding";
+import { ArrowRight, ArrowLeft, Shield, User, BookOpen, Heart, Brain, CheckCircle2 } from "lucide-react";
+import { useUser, UserButton } from "@clerk/nextjs";
+import { motion, AnimatePresence } from "framer-motion";
+
+// Roman Name Options - Using Set to ensure uniqueness
+const PRAENOMINA = Array.from(new Set([
+  "Agrippa", "Appius", "Aulus", "Caeso", "Decimus", "Faustus", "Gaius", "Gallus", "Gnaeus", "Hostus",
+  "Lucius", "Mamercus", "Manius", "Marcus", "Mettius", "Nonus", "Numerius", "Octavius", "Opiter", "Paullus",
+  "Postumus", "Proculus", "Publius", "Quintus", "Septimus", "Sertor", "Servius", "Sextus", "Spurius", "Statius",
+  "Tiberius", "Titus", "Tullus", "Vibius", "Volero", "Vopiscus", "Amulius", "Aventinus", "Camillus", "Drusus",
+  "Fabius", "Florus", "Hadrianus", "Jovius", "Julianus", "Lucan", "Marius", "Nero", "Otho", "Plinius",
+  "Pontius", "Regulus", "Rufus", "Seneca", "Tacitus", "Varro", "Vitellius", "Zeno", "Aruns", "Lar",
+  "Mesius", "Nerio", "Ovinius", "Pacuvius", "Popidius", "Salvius", "Trebius", "Valerius", "Volusus", "Attius",
+  "Blasio", "Celsus", "Decius", "Ennius", "Festus", "Gratus", "Helvius", "Insteius", "Justinus", "Laelius",
+  "Modestus", "Nepos", "Oppius", "Passienus", "Quirinus", "Reburrus", "Silvanus", "Tatius", "Ursus", "Valens",
+  "Albus", "Balbus", "Crispus", "Felix", "Gallio", "Hilarus", "Italicus", "Longus", "Maximus", "Victor"
+]));
+
+const NOMINA = Array.from(new Set([
+  "Aemilius", "Antonius", "Asinius", "Atilius", "Aurelius", "Caecilius", "Calpurnius", "Cassius", "Claudius", "Cornelius",
+  "Curtius", "Domitius", "Fabius", "Flavius", "Fulvius", "Furius", "Horatius", "Hostilius", "Julius", "Junius",
+  "Licinius", "Livius", "Lucretius", "Manlius", "Marcius", "Marius", "Memmius", "Messala", "Metellus", "Mummius",
+  "Naevius", "Octavius", "Ovidius", "Papirius", "Petronius", "Pompeius", "Popillius", "Porcius", "Quinctius",
+  "Sempronius", "Sergius", "Servilius", "Sulpicius", "Terentius", "Tullius", "Valerius", "Vergilius", "Villius", "Volumnius",
+  "Accius", "Acilius", "Aebutius", "Alfenus", "Anicius", "Annaeus", "Annins", "Antistius", "Apronius", "Aquillius",
+  "Arrius", "Artorius", "Aufidius", "Avidius", "Baebius", "Caecina", "Caedicius", "Calvisius", "Caninius", "Carvilius",
+  "Ceionius", "Cestius", "Cicereius", "Clodius", "Cocceius", "Coelius", "Cominius", "Cordius", "Didius", "Duilius",
+  "Egnatius", "Genucius", "Granius", "Helvius", "Herennius", "Hirtius", "Iunius", "Juventius", "Labienus", "Larcius",
+  "Lollius", "Lucilius", "Lutatius", "Magius", "Minucius", "Mucius", "Nonius", "Vipsanius", "Ulpius"
+]));
+
+const COGNOMINA = Array.from(new Set([
+  "Africanus", "Agrippa", "Ahala", "Albinus", "Ambustus", "Annalis", "Aquila", "Arvina", "Asper", "Balbus",
+  "Barbatus", "Bassus", "Bestia", "Bibulus", "Blaesus", "Brocchus", "Brutus", "Bubulcus", "Caecus", "Caepio",
+  "Caesar", "Calvus", "Camillus", "Canina", "Capito", "Carbo", "Casca", "Cato", "Catullus", "Catulus",
+  "Celer", "Celsus", "Cethegus", "Cicero", "Cinna", "Corvus", "Cotta", "Crassus", "Crispinus", "Crispus",
+  "Cunctator", "Curio", "Dentatus", "Dives", "Dolabella", "Dorsuo", "Ennius", "Felix", "Flaccus", "Flaminius",
+  "Florus", "Galba", "Gallus", "Geta", "Glabrio", "Gracchus", "Gurges", "Hadrianus", "Helva", "Imperiosus",
+  "Italicus", "Laco", "Laenas", "Lentulus", "Lepidus", "Libo", "Longus", "Lucullus", "Lupus", "Lurco",
+  "Macer", "Magnus", "Malleolus", "Marcellus", "Maximus", "Merenda", "Merula", "Messalla", "Metellus", "Murena",
+  "Mus", "Naso", "Nero", "Nerva", "Paullus", "Piso", "Pius", "Pulcher", "Rufus", "Scaevola",
+  "Scipio", "Seneca", "Severus", "Sulla", "Varus", "Niger", "Novellus", "Ocella", "Pacilus", "Pansa"
+]));
+
+const EXPERTISE_OPTIONS = [
+  { id: "software", label: "Software / Technology" },
+  { id: "history", label: "History / Philosophy" },
+  { id: "arts", label: "Visual Arts / Design" },
+  { id: "finance", label: "Finance / Economics" },
+  { id: "sports", label: "Physical Discipline (Sports)" },
+  { id: "writing", label: "Writing / Rhetoric" },
+];
+
+const SECTIONS = [
+  { id: 0, title: "Identity", icon: User, subtitle: "Official Record" },
+  { id: 1, title: "Background", icon: BookOpen, subtitle: "Confidential" },
+  { id: 2, title: "Motivation", icon: Heart, subtitle: "Screening" },
+  { id: 3, title: "Philosophy", icon: Brain, subtitle: "Depth Assessment" },
+  { id: 4, title: "Identity", icon: Shield, subtitle: "Permanent" },
+];
+
+export default function ApplyPage() {
+  const [isPending, startTransition] = useTransition();
+  const [errorMsg, setErrorMsg] = useState("");
+  const [selectedName, setSelectedName] = useState({ prefix: "", middle: "", suffix: "" });
+  const [currentStep, setCurrentStep] = useState(0);
+  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const [direction, setDirection] = useState(1);
+  const { user } = useUser();
+
+  // Form data accumulated across steps
+  const [formData, setFormData] = useState<FormData | null>(null);
+
+  const canProceed = () => {
+    switch (currentStep) {
+      case 0: // Identity
+        return true; // Full name and birth date are handled by form
+      case 1: // Background
+        return true; // Optional belief system, checkboxes
+      case 2: // Motivation
+        return true; // Text areas with minLength
+      case 3: // Philosophy
+        return true; // Text areas
+      case 4: // Identity selection
+        return selectedName.prefix && selectedName.middle && selectedName.suffix;
+      default:
+        return false;
+    }
+  };
+
+  const handleNext = () => {
+    if (currentStep < SECTIONS.length - 1) {
+      setDirection(1);
+      setCompletedSteps([...completedSteps, currentStep]);
+      setCurrentStep(currentStep + 1);
+      setErrorMsg("");
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStep > 0) {
+      setDirection(-1);
+      setCurrentStep(currentStep - 1);
+      setErrorMsg("");
+    }
+  };
+
+  const handleSubmit = (data: FormData) => {
+    setErrorMsg("");
+    
+    // Validate name selection
+    if (!selectedName.prefix || !selectedName.middle || !selectedName.suffix) {
+      setErrorMsg("Please complete your Roman identity (Praenomen + Nomen + Cognomen)");
+      return;
+    }
+    
+    // Add name to form data
+    data.append("name_prefix", selectedName.prefix);
+    data.append("name_middle", selectedName.middle);
+    data.append("name_suffix", selectedName.suffix);
+    
+    startTransition(() => {
+      submitApplication(data).catch(err => {
+        setErrorMsg(err.message);
+      });
+    });
+  };
+
+  const slideVariants = {
+    enter: (direction: number) => ({
+      x: direction > 0 ? 100 : -100,
+      opacity: 0,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+    },
+    exit: (direction: number) => ({
+      x: direction > 0 ? -100 : 100,
+      opacity: 0,
+    }),
+  };
+
+  return (
+    <div className="min-h-screen bg-[#000000] px-4 sm:px-6 py-8 sm:py-12 relative overflow-x-hidden">
+      {/* Top right profile card */}
+      {user && (
+        <div className="absolute top-4 sm:top-6 right-4 sm:right-6 z-20">
+          <UserButton />
+        </div>
+      )}
+
+      <div className="max-w-3xl mx-auto">
+        {/* Header */}
+        <div className="mb-8 sm:mb-12 text-center">
+          <p className="text-[#374151] text-xs tracking-[0.3em] uppercase mb-3">Imperial Registry</p>
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-light tracking-wide text-[#e8e8e8]">
+            Clan Mantoric
+          </h1>
+          <p className="mt-3 sm:mt-4 text-[#6b7280] text-sm max-w-lg mx-auto px-4">
+            Submit your application to join a merit-based community rooted in Roman tradition.
+          </p>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="mb-6 sm:mb-8 px-2">
+          <div className="flex items-center justify-between mb-2">
+            {SECTIONS.map((section, idx) => {
+              const Icon = section.icon;
+              const isActive = idx === currentStep;
+              const isCompleted = completedSteps.includes(idx);
+              
+              return (
+                <div key={section.id} className="flex flex-col items-center flex-1">
+                  <div className={`
+                    w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center
+                    transition-all duration-500 ease-out
+                    ${isActive ? 'bg-[#1a1a1a] border-2 border-[#6b7280] scale-110' : 
+                      isCompleted ? 'bg-[#0a0a0a] border border-[#374151]' : 'bg-[#050505] border border-[#1a1a1a]'}
+                  `}>
+                    {isCompleted ? (
+                      <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#6b7280]" />
+                    ) : (
+                      <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isActive ? 'text-[#9ca3af]' : 'text-[#374151]'}`} />
+                    )}
+                  </div>
+                  <span className={`text-[8px] sm:text-[10px] mt-1 uppercase tracking-wider transition-colors duration-300 ${
+                    isActive ? 'text-[#9ca3af]' : isCompleted ? 'text-[#6b7280]' : 'text-[#374151]'
+                  }`}>
+                    {section.title}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {/* Progress Line */}
+          <div className="h-1 bg-[#0f0f0f] rounded-full overflow-hidden">
+            <motion.div 
+              className="h-full bg-gradient-to-r from-[#374151] to-[#6b7280]"
+              initial={{ width: 0 }}
+              animate={{ width: `${((currentStep + 1) / SECTIONS.length) * 100}%` }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+            />
+          </div>
+          <p className="text-center text-[10px] sm:text-xs text-[#4b5563] mt-2">
+            Step {currentStep + 1} of {SECTIONS.length}: <span className="text-[#6b7280]">{SECTIONS[currentStep].title}</span>
+          </p>
+        </div>
+
+        <form action={handleSubmit} className="relative">
+          
+          <AnimatePresence mode="wait" custom={direction}>
+            {currentStep === 0 && (
+              <motion.div
+                key="step0"
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.4, ease: "easeInOut" }}
+                className="space-y-6"
+              >
+                <div className="flex items-center gap-3 pb-4 border-b border-[#0f0f0f]">
+                  <User className="h-5 w-5 text-[#6b7280]" />
+                  <h2 className="font-serif text-lg text-[#d1d5db]">Section 1: Identity Information</h2>
+                  <span className="text-[10px] text-[#4b5563] uppercase tracking-wider ml-auto">Official Record</span>
+                </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                  Full Name <span className="text-[#374151]">(for Admin/Archive access)</span>
+                </label>
+                <input 
+                  required 
+                  name="full_name" 
+                  type="text" 
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937]" 
+                  placeholder="Your real name..." 
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                  Date of Birth <span className="text-[#374151]">(for clan balance)</span>
+                </label>
+                <input 
+                  required 
+                  name="birth_date" 
+                  type="date" 
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors" 
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Email Address <span className="text-[#374151]">(verified with Clerk)</span>
+              </label>
+              <input 
+                readOnly
+                value={user?.primaryEmailAddress?.emailAddress || ""}
+                type="email" 
+                className="w-full bg-[#0a0a0a] border border-[#1a1a1a] rounded-lg px-4 py-3 text-sm text-[#4b5563] cursor-not-allowed" 
+              />
+              <input type="hidden" name="email" value={user?.primaryEmailAddress?.emailAddress || ""} />
+            </div>
+          </section>
+
+          {/* Section 2: Background & Qualifications */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#0f0f0f]">
+              <BookOpen className="h-5 w-5 text-[#6b7280]" />
+              <h2 className="font-serif text-lg text-[#d1d5db]">Section 2: Background & Qualifications</h2>
+              <span className="text-[10px] text-[#4b5563] uppercase tracking-wider ml-auto">Confidential</span>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Beliefs & Worldview <span className="text-[#374151]">(Optional - for Thought Schools reference)</span>
+              </label>
+              <textarea 
+                name="belief_system" 
+                rows={3}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="Briefly express your worldview..."
+              />
+            </div>
+
+            <div className="space-y-3">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Expertise & Hobbies <span className="text-red-500/60">*</span>
+              </label>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {EXPERTISE_OPTIONS.map((option) => (
+                  <label key={option.id} className="flex items-center gap-3 p-3 rounded-lg bg-[#050505] border border-[#0f0f0f] cursor-pointer hover:border-[#1a1a1a] transition-colors">
+                    <input 
+                      type="checkbox" 
+                      name="expertise" 
+                      value={option.id}
+                      className="accent-white/50 w-4 h-4"
+                    />
+                    <span className="text-sm text-[#9ca3af]">{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                  Daily Activity Potential <span className="text-red-500/60">*</span>
+                </label>
+                <select 
+                  required
+                  name="daily_activity_hours"
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors"
+                >
+                  <option value="">Select...</option>
+                  <option value="1-2">1-2 hours</option>
+                  <option value="2-4">2-4 hours</option>
+                  <option value="4-6">4-6 hours</option>
+                  <option value="6+">6+ hours</option>
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                  Reading Habit <span className="text-red-500/60">*</span>
+                </label>
+                <select 
+                  required
+                  name="reading_habit"
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors"
+                >
+                  <option value="">Select...</option>
+                  <option value="0-5">0-5 hours/week</option>
+                  <option value="5-10">5-10 hours/week</option>
+                  <option value="10-20">10-20 hours/week</option>
+                  <option value="20+">20+ hours/week</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Motivation & Value */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#0f0f0f]">
+              <Heart className="h-5 w-5 text-[#6b7280]" />
+              <h2 className="font-serif text-lg text-[#d1d5db]">Section 3: Motivation & Value</h2>
+              <span className="text-[10px] text-[#4b5563] uppercase tracking-wider ml-auto">Screening</span>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Reason for Joining Mantoric <span className="text-red-500/60">*</span>
+                <span className="block text-[10px] text-[#4b5563] normal-case mt-1">
+                  "What are you leaving behind from the modern world by being here?"
+                </span>
+              </label>
+              <textarea 
+                required
+                name="motivation" 
+                minLength={100}
+                rows={4}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="At least 100 characters..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Contribution Statement <span className="text-red-500/60">*</span>
+                <span className="block text-[10px] text-[#4b5563] normal-case mt-1">
+                  "With what skill will you serve your clan and the empire?"
+                </span>
+              </label>
+              <textarea 
+                required
+                name="contribution" 
+                minLength={100}
+                rows={4}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="At least 100 characters..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Self Introduction (Open Forum) <span className="text-red-500/60">*</span>
+                <span className="block text-[10px] text-[#4b5563] normal-case mt-1">
+                  "As a Roman legionary or senator, what is your story? Tell us of your merit."
+                </span>
+              </label>
+              <textarea 
+                required
+                name="self_intro" 
+                minLength={150}
+                rows={5}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="At least 150 characters..."
+              />
+            </div>
+          </section>
+
+          {/* Section 4: Philosophical Examination */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#0f0f0f]">
+              <Brain className="h-5 w-5 text-[#6b7280]" />
+              <h2 className="font-serif text-lg text-[#d1d5db]">Section 4: Philosophical Examination</h2>
+              <span className="text-[10px] text-[#4b5563] uppercase tracking-wider ml-auto">Depth Assessment</span>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Will and Emotion <span className="text-red-500/60">*</span>
+                <span className="block text-[10px] text-[#4b5563] normal-case mt-1">
+                  "Should emotions govern your mind, or should your mind govern your emotions? Explain with an example."
+                </span>
+              </label>
+              <textarea 
+                required
+                name="will_emotion" 
+                minLength={100}
+                rows={4}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="At least 100 characters..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">
+                Defense of Belief <span className="text-red-500/60">*</span>
+                <span className="block text-[10px] text-[#4b5563] normal-case mt-1">
+                  "Defend the existence or non-existence of God on a logical foundation that could convince an opposing view."
+                </span>
+              </label>
+              <textarea 
+                required
+                name="faith_defense" 
+                minLength={100}
+                rows={4}
+                className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors placeholder:text-[#1f2937] resize-y" 
+                placeholder="At least 100 characters..."
+              />
+            </div>
+          </section>
+
+          {/* Section 5: Identity Selection */}
+          <section className="space-y-6">
+            <div className="flex items-center gap-3 pb-4 border-b border-[#0f0f0f]">
+              <Shield className="h-5 w-5 text-[#6b7280]" />
+              <h2 className="font-serif text-lg text-[#d1d5db]">Section 5: Identity Selection</h2>
+              <span className="text-[10px] text-red-500/60 uppercase tracking-wider ml-auto">Permanent</span>
+            </div>
+
+            <p className="text-sm text-[#6b7280] leading-relaxed">
+              Choose your <span className="text-[#9ca3af]">Roman triad</span> identity to be used within the clan. 
+              This name cannot be changed after approval and will be permanently stored in the imperial archives.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Praenomen */}
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">Praenomen (First Name)</label>
+                <select 
+                  required
+                  value={selectedName.prefix}
+                  onChange={(e) => setSelectedName(prev => ({ ...prev, prefix: e.target.value }))}
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors"
+                >
+                  <option value="">Select...</option>
+                  {PRAENOMINA.map(name => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Nomen */}
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">Nomen (Family Name)</label>
+                <select 
+                  required
+                  value={selectedName.middle}
+                  onChange={(e) => setSelectedName(prev => ({ ...prev, middle: e.target.value }))}
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors"
+                >
+                  <option value="">Select...</option>
+                  {NOMINA.map(name => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Cognomen */}
+              <div className="space-y-2">
+                <label className="text-[11px] uppercase tracking-[0.15em] text-[#6b7280]">Cognomen (Nickname)</label>
+                <select 
+                  required
+                  value={selectedName.suffix}
+                  onChange={(e) => setSelectedName(prev => ({ ...prev, suffix: e.target.value }))}
+                  className="w-full bg-[#050505] border border-[#0f0f0f] rounded-lg px-4 py-3 text-sm text-[#9ca3af] focus:outline-none focus:border-[#4b5563] transition-colors"
+                >
+                  <option value="">Select...</option>
+                  {COGNOMINA.map(name => (
+                    <option key={name} value={name}>{name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Selected Name Preview */}
+            {selectedName.prefix && selectedName.middle && selectedName.suffix && (
+              <div className="p-6 rounded-lg bg-[#050505] border border-[#1a1a1a] text-center">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#4b5563] mb-2">Selected Identity</p>
+                <p className="font-serif text-2xl text-[#e8e8e8]">
+                  {selectedName.prefix} {selectedName.middle} {selectedName.suffix}
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* Error & Submit */}
+          {errorMsg && (
+            <div className="bg-red-500/10 border border-red-500/20 p-4 text-red-300/80 text-sm rounded-lg">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="pt-8 border-t border-[#0f0f0f]">
+            <button 
+              disabled={isPending}
+              className="w-full flex items-center justify-center gap-3 bg-[#050505] border border-[#0f0f0f] text-[#9ca3af] text-sm uppercase tracking-[0.15em] py-5 rounded-lg hover:bg-[#0a0a0a] hover:border-[#2a2a2a] transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+            >
+              <span>{isPending ? "Submitting Application..." : "Complete Application"}</span>
+              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+            <p className="mt-4 text-center text-[#374151] text-xs">
+              Your application will be manually reviewed and you will be notified of the result via email.
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-brand-primary: var(--brand-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-cinzel);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  /* Deep dark palette - almost black */
+  --background: #000000;
+  --foreground: #e8e8e8;
+  --surface: #050505;
+  --surface-hover: #0a0a0a;
+  --border: #0f0f0f;
+  --brand-primary: #6366f1;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), sans-serif;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  background-image: 
+    radial-gradient(ellipse at 20% 20%, rgba(139, 115, 85, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(139, 115, 85, 0.02) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  background-blend-mode: soft-light, soft-light, overlay;
+}
+
+/* Gold/Copper accent colors */
+:root {
+  --gold-primary: #c9a962;
+  --gold-secondary: #a08040;
+  --copper: #b87333;
+  --bronze: #8b7355;
+  --marble-light: #2a2826;
+  --marble-dark: #1a1816;
+}
+
+/* Roman seal/sigillum styles */
+.sigillum {
+  background: linear-gradient(135deg, var(--gold-secondary) 0%, var(--gold-primary) 50%, var(--bronze) 100%);
+  border: 2px solid var(--gold-primary);
+  box-shadow: 0 0 20px rgba(201, 169, 98, 0.2);
+}
+
+.sigillum-vigilum {
+  background: linear-gradient(135deg, #4a5568 0%, #2d3748 50%, #1a202c 100%);
+  border: 2px solid #718096;
+}
+
+.sigillum-scribae {
+  background: linear-gradient(135deg, #8b6914 0%, #c9a962 50%, #a08040 100%);
+  border: 2px solid #c9a962;
+}
+
+/* Gold border accents */
+.border-gold {
+  border-color: var(--gold-primary);
+}
+
+.border-gold-subtle {
+  border-color: rgba(201, 169, 98, 0.3);
+}
+
+/* Serif headings */
+.font-cinzel {
+  font-family: var(--font-cinzel), serif;
+}
+
+/* Roman clan badges */
+.clan-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-cinzel), serif;
+  text-transform: uppercase;
+}
+
+/* Scrollbar özelleştirmeleri premium his için eklendi */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #1a1a1a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2a2a2a;
 }
